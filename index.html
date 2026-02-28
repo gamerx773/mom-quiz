@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Carmen Sandiego Mom Quiz</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --primary: #b22222;
+      --secondary: #264653;
+      --accent: #f4a261;
+      --bg: #fffaf5;
+      --card: #ffffff;
+      --correct: #2a9d8f;
+      --wrong: #e76f51;
+      --text: #222;
+      --muted: #555;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: radial-gradient(circle at top, #ffe8d9 0, #fffaf5 45%, #ffffff 100%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .app {
+      max-width: 900px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.96);
+      border-radius: 18px;
+      box-shadow:
+        0 20px 50px rgba(0, 0, 0, 0.12),
+        0 0 0 4px rgba(178, 34, 34, 0.03);
+      padding: 1.75rem 1.75rem 2.25rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 720px) {
+      .app {
+        padding: 2.5rem 3rem 3rem;
+      }
+    }
+
+    .badge {
+      position: absolute;
+      right: -40px;
+      top: 18px;
+      background: var(--secondary);
+      color: #fff;
+      padding: 0.4rem 2.8rem;
+      transform: rotate(20deg);
+      font-size: 0.8rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 600;
+      box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    h1 {
+      margin: 0 0 0.4rem;
+      font-size: clamp(1.9rem, 3vw, 2.3rem);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    h1 span.emoji {
+      font-size: 1.8rem;
+    }
+
+    .subtitle {
+      margin: 0 0 1.1rem;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .subtitle strong {
+      color: var(--secondary);
+    }
+
+    .progress-strip {
+      margin: 1.1rem 0 1.75rem;
+    }
+
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 0.3rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 9px;
+      background: #f0e4dd;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--accent));
+      width: 0%;
+      transition: width 0.35s ease-out;
+    }
+
+    .question-card {
+      background: var(--card);
+      border-radius: 14px;
+      padding: 1.3rem 1.4rem;
+      margin-bottom: 1.4rem;
+      border: 1px solid #f1e0d6;
+    }
+
+    .question-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.4rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .question-stem {
+      font-size: 1.05rem;
+      margin-bottom: 0.9rem;
+      font-weight: 600;
+      color: var(--secondary);
+    }
+
+    .hint {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.8rem;
+      font-style: italic;
+    }
+
+    .options {
+      display: grid;
+      gap: 0.6rem;
+      margin-bottom: 0.4rem;
+    }
+
+    button.option {
+      text-align: left;
+      border-radius: 999px;
+      border: 1px solid #e3d4cb;
+      padding: 0.65rem 0.95rem;
+      background: #fffaf7;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      font-size: 0.95rem;
+      transition:
+        background 0.2s ease,
+        transform 0.05s ease,
+        box-shadow 0.1s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+    }
+
+    button.option span.letter {
+      width: 1.7rem;
+      height: 1.7rem;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #f6e1d4;
+      color: var(--secondary);
+      font-weight: 600;
+      font-size: 0.88rem;
+      flex-shrink: 0;
+    }
+
+    button.option span.text {
+      flex: 1;
+    }
+
+    button.option:hover:not(.disabled) {
+      transform: translateY(-1px);
+      background: #fff1e6;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+      border-color: #e3b89a;
+    }
+
+    button.option:active:not(.disabled) {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    button.option.correct {
+      background: #e0fff5;
+      border-color: var(--correct);
+      color: #0c4b3d;
+    }
+
+    button.option.correct span.letter {
+      background: var(--correct);
+      color: #ffffff;
+    }
+
+    button.option.wrong {
+      background: #ffe7e2;
+      border-color: var(--wrong);
+      color: #5b1212;
+    }
+
+    button.option.wrong span.letter {
+      background: var(--wrong);
+      color: #ffffff;
+    }
+
+    button.option.disabled {
+      cursor: default;
+      opacity: 0.9;
+    }
+
+    .feedback {
+      margin-top: 0.5rem;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 0.4rem;
+    }
+
+    .feedback-icon {
+      font-size: 1.1rem;
+      line-height: 1;
+    }
+
+    .feedback.correct {
+      color: var(--correct);
+    }
+
+    .feedback.wrong {
+      color: var(--wrong);
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 1rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .controls-main {
+      display: flex;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      border-radius: 999px;
+      padding: 0.6rem 1.2rem;
+      font-size: 0.95rem;
+      border: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #d64545);
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(178, 34, 34, 0.4);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: default;
+      box-shadow: none;
+    }
+
+    .btn-secondary {
+      background: #f6ebe4;
+      color: var(--secondary);
+      border: 1px solid #e5d4c9;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding-left: 0;
+      padding-right: 0;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .status-chip {
+      padding: 0.4rem 0.75rem;
+      border-radius: 999px;
+      background: #fff5dd;
+      font-size: 0.85rem;
+      color: #99600a;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f4a261;
+    }
+
+    .summary {
+      margin-top: 0.5rem;
+      padding-top: 0.8rem;
+      border-top: 1px dashed #ead7ca;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .summary strong {
+      color: var(--secondary);
+    }
+
+    /* Final screen */
+    .final {
+      text-align: left;
+      margin-top: 1.2rem;
+    }
+
+    .final h2 {
+      margin-top: 0;
+      font-size: 1.4rem;
+      color: var(--secondary);
+    }
+
+    .score-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      margin-bottom: 0.6rem;
+      padding: 0.4rem 0.9rem;
+      border-radius: 999px;
+      background: #fbe4cf;
+      color: var(--secondary);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .score-badge span.big {
+      font-size: 1.2rem;
+    }
+
+    .persona {
+      margin: 0.3rem 0 0.6rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .tip-list {
+      margin: 0.4rem 0 0.8rem;
+      padding-left: 1.1rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .tip-list li + li {
+      margin-top: 0.2rem;
+    }
+
+    .tiny {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.7rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="badge">Mom Detective Division</div>
+
+    <header>
+      <h1>
+        <span class="emoji">🕵️‍♀️</span>
+        Where in the World is Mom Sandiego?
+      </h1>
+      <p class="subtitle">
+        Answer the clues, chase the villains, and see what kind of
+        <strong>globe‑trotting mom detective</strong> you are.
+        No geography degree required—just curiosity and a cup of coffee.
+      </p>
+    </header>
+
+    <section class="progress-strip">
+      <div class="progress-label">
+        <span id="progressText">Question 1 of 7</span>
+        <span id="scoreText">Score: 0</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </section>
+
+    <section class="question-card">
+      <div class="question-meta">
+        <span id="questionTag">Case File #1 · Jet‑lag Optional</span>
+        <span id="difficultyTag">Difficulty: Easy</span>
+      </div>
+      <div class="question-stem" id="questionText"></div>
+      <div class="hint" id="questionHint"></div>
+
+      <div class="options" id="optionsContainer"></div>
+
+      <div id="feedbackContainer"></div>
+    </section>
+
+    <section class="controls">
+      <div class="controls-main">
+        <button class="btn btn-secondary" id="skipButton" type="button">
+          Skip clue
+        </button>
+        <button class="btn btn-primary" id="nextButton" type="button" disabled>
+          Next clue
+        </button>
+      </div>
+      <div class="status-chip" id="statusChip">
+        <div class="status-dot"></div>
+        <span>Take your time—world‑saving can wait for snack time.</span>
+      </div>
+    </section>
+
+    <section class="summary" id="summaryText"></section>
+
+    <section class="final" id="finalContainer" style="display:none;"></section>
+
+    <p class="tiny">
+      Tip: This quiz remembers nothing—feel free to guess wildly and blame Carmen.
+    </p>
+  </div>
+
+  <script>
+    const questions = [
+      {
+        id: 1,
+        tag: "Case File #1 · Jet‑lag Optional",
+        difficulty: "Easy",
+        question:
+          "A thief swiped every last coffee bean from the local café. Carmen was last seen in a city where moms sip strong espresso on tiny sidewalks near the Colosseum. Where are you headed?",
+        hint: "Think ancient ruins, pasta, and very talkative hand gestures.",
+        options: ["Athens, Greece", "Rome, Italy", "Paris, France", "Lisbon, Portugal"],
+        correctIndex: 1,
+        explanation:
+          "Rome is famous for the Colosseum, espresso, and enough carbs to fuel a full‑time detective mom.",
+        flavor:
+          "Pack comfy shoes—you'll be chasing villains over cobblestones between gelato breaks."
+      },
+      {
+        id: 2,
+        tag: "Case File #2 · Library of Clues",
+        difficulty: "Easy",
+        question:
+          "Carmen stole a rare children’s book about a bear who loves marmalade. The trail leads to a city with red double‑decker buses and a very famous clock tower moms threaten to 'beat' when bedtime is late. Where are you?",
+        hint: "The bear wears a blue coat and a red hat.",
+        options: ["Edinburgh, Scotland", "Dublin, Ireland", "London, England", "Cardiff, Wales"],
+        correctIndex: 2,
+        explanation:
+          "Paddington Bear (and those iconic buses and Big Ben) live their best life in London.",
+        flavor:
+          "Mind the gap—and the tantrums when you try to leave the toy store near the station."
+      },
+      {
+        id: 3,
+        tag: "Case File #3 · Time‑Zone Tangle",
+        difficulty: "Medium",
+        question:
+          "Your kids are finally asleep, and Carmen knows it. She sneaks into a city that literally never sleeps and steals every street‑cart pretzel. Neon lights, Broadway shows, and a very famous statue holding a torch point to which city?",
+        hint: "If you can make it here, you can make it anywhere.",
+        options: ["New York City, USA", "Las Vegas, USA", "Chicago, USA", "Toronto, Canada"],
+        correctIndex: 0,
+        explanation:
+          "The Statue of Liberty, Broadway, and those huge soft pretzels all point to New York City.",
+        flavor:
+          "Good luck catching a cab with a stroller, detective—but you’ve got this."
+      },
+      {
+        id: 4,
+        tag: "Case File #4 · Chocolate Caper",
+        difficulty: "Medium",
+        question:
+          "Carmen just stole a secret family recipe for hot cocoa so rich it could bribe any toddler. The clue says: 'Follow the snow‑topped Alps and listen for four official languages.' Where do you investigate?",
+        hint: "Think neutral, snowy, and full of chocolate and watches.",
+        options: ["Austria", "Switzerland", "Norway", "Germany"],
+        correctIndex: 1,
+        explanation:
+          "Switzerland is known for the Alps, famous chocolate, and its four official languages.",
+        flavor:
+          "No one will judge you for interrogating suspects over a mountain of chocolate fondue."
+      },
+      {
+        id: 5,
+        tag: "Case File #5 · Nap‑Time Ninja Mission",
+        difficulty: "Medium",
+        question:
+          "During nap time (the sacred hour), Carmen sneaks away to a city where cherry blossoms bloom and moms ride packed trains that run almost perfectly on time. Sushi and neon signs light up the night. Which city is this?",
+        hint: "Capital of Japan, home of bullet trains.",
+        options: ["Kyoto", "Tokyo", "Osaka", "Hiroshima"],
+        correctIndex: 1,
+        explanation:
+          "Tokyo is Japan’s bustling capital, famous for its cherry blossoms, trains, and neon lights.",
+        flavor:
+          "Careful, detective: kids here might trade you for unlimited anime and vending‑machine snacks."
+      },
+      {
+        id: 6,
+        tag: "Case File #6 · Mom’s Beach Day (Interrupted)",
+        difficulty: "Hard",
+        question:
+          "You planned a peaceful beach day, but Carmen snatched your sunglasses and fled to a city known for its Christ the Redeemer statue overlooking a stunning bay. Where will you chase her (and maybe sneak in some sun)?",
+        hint: "Carnival parades, samba, and a famous Copacabana beach.",
+        options: [
+          "Barcelona, Spain",
+          "Rio de Janeiro, Brazil",
+          "Cape Town, South Africa",
+          "Miami, USA"
+        ],
+        correctIndex: 1,
+        explanation:
+          "The Christ the Redeemer statue and Copacabana Beach are iconic landmarks of Rio de Janeiro.",
+        flavor:
+          "Just remember: chasing villains in flip‑flops is advanced‑level mom detective work."
+      },
+      {
+        id: 7,
+        tag: "Case File #7 · The Great Bedtime Heist",
+        difficulty: "Hard",
+        question:
+          "For her final trick, Carmen steals every single bedtime story in your house. The trail ends in a country that’s both in Europe and Asia, with a city that literally sits on two continents. Where do you corner her?",
+        hint: "The city’s famous for the Bosphorus Strait and beautiful mosaics.",
+        options: [
+          "Moscow, Russia",
+          "Istanbul, Türkiye",
+          "Cairo, Egypt",
+          "Budapest, Hungary"
+        ],
+        correctIndex: 1,
+        explanation:
+          "Istanbul famously spans both Europe and Asia, divided by the Bosphorus Strait.",
+        flavor:
+          "If you solve this one, bedtime stories are restored and you earn eternal snack‑time respect."
+      }
+    ];
+
+    const state = {
+      currentIndex: 0,
+      score: 0,
+      answered: false,
+      totalQuestions: questions.length,
+      selectedIndex: null
+    };
+
+    const questionText = document.getElementById("questionText");
+    const questionHint = document.getElementById("questionHint");
+    const optionsContainer = document.getElementById("optionsContainer");
+    const feedbackContainer = document.getElementById("feedbackContainer");
+    const progressText = document.getElementById("progressText");
+    const scoreText = document.getElementById("scoreText");
+    const progressFill = document.getElementById("progressFill");
+    const nextButton = document.getElementById("nextButton");
+    const skipButton = document.getElementById("skipButton");
+    const summaryText = document.getElementById("summaryText");
+    const finalContainer = document.getElementById("finalContainer");
+    const questionTag = document.getElementById("questionTag");
+    const difficultyTag = document.getElementById("difficultyTag");
+    const statusChip = document.getElementById("statusChip");
+
+    function renderQuestion() {
+      const q = questions[state.currentIndex];
+      state.answered = false;
+      state.selectedIndex = null;
+
+      questionTag.textContent = q.tag;
+      difficultyTag.textContent = "Difficulty: " + q.difficulty;
+      questionText.textContent = q.question;
+      questionHint.textContent = q.hint;
+
+      optionsContainer.innerHTML = "";
+      feedbackContainer.innerHTML = "";
+      summaryText.textContent = "";
+      nextButton.disabled = true;
+      statusChip.querySelector("span").textContent =
+        "Take your time—world‑saving can wait for snack time.";
+
+      q.options.forEach((opt, index) => {
+        const button = document.createElement("button");
+        button.className = "option";
+        button.type = "button";
+        button.innerHTML =
+          '<span class="letter">' +
+          String.fromCharCode(65 + index) +
+          '</span><span class="text">' +
+          opt +
+          "</span>";
+        button.addEventListener("click", () => handleAnswer(index, button));
+        optionsContainer.appendChild(button);
+      });
+
+      const currentNumber = state.currentIndex + 1;
+      progressText.textContent =
+        "Question " + currentNumber + " of " + state.totalQuestions;
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const percent =
+        (state.currentIndex / state.totalQuestions) * 100;
+      progressFill.style.width = percent + "%";
+      scoreText.textContent = "Score: " + state.score;
+    }
+
+    function handleAnswer(index, buttonElement) {
+      if (state.answered) return;
+      const q = questions[state.currentIndex];
+      state.answered = true;
+      state.selectedIndex = index;
+
+      const optionButtons = optionsContainer.querySelectorAll(".option");
+      optionButtons.forEach((btn) => {
+        btn.classList.add("disabled");
+      });
+
+      const correctIndex = q.correctIndex;
+      let feedback;
+      if (index === correctIndex) {
+        state.score += 10;
+        buttonElement.classList.add("correct");
+        feedback = createFeedback(true, q);
+        statusChip.querySelector("span").textContent =
+          "Nice work, detective mom! Carmen’s getting nervous.";
+      } else {
+        buttonElement.classList.add("wrong");
+        optionButtons[correctIndex].classList.add("correct");
+        feedback = createFeedback(false, q);
+        statusChip.querySelector("span").textContent =
+          "Wrong clue, right effort. Even the best moms misplace keys… and clues.";
+      }
+
+      feedbackContainer.innerHTML = "";
+      feedbackContainer.appendChild(feedback);
+
+      const funSummary =
+        "Case note: " + q.flavor + " +" + (index === correctIndex ? 10 : 0) + " points.";
+      summaryText.textContent = funSummary;
+
+      updateProgress();
+      nextButton.disabled = false;
+
+      if (state.currentIndex === state.totalQuestions - 1) {
+        nextButton.textContent = "See your mom‑detective score";
+      } else {
+        nextButton.textContent = "Next clue";
+      }
+    }
+
+    function createFeedback(isCorrect, q) {
+      const div = document.createElement("div");
+      div.className = "feedback " + (isCorrect ? "correct" : "wrong");
+      const icon = document.createElement("span");
+      icon.className = "feedback-icon";
+      icon.textContent = isCorrect ? "✔️" : "❌";
+      const text = document.createElement("span");
+      text.innerHTML =
+        (isCorrect ? "Correct! " : "Close, but Carmen’s still ahead. ") +
+        q.explanation;
+      div.appendChild(icon);
+      div.appendChild(text);
+      return div;
+    }
+
+    function goToNextQuestion() {
+      if (!state.answered && state.currentIndex < state.totalQuestions - 1) {
+        state.currentIndex++;
+        renderQuestion();
+        return;
+      }
+      if (state.currentIndex < state.totalQuestions - 1) {
+        state.currentIndex++;
+        renderQuestion();
+      } else {
+        showFinalScreen();
+      }
+    }
+
+    function skipQuestion() {
+      if (state.currentIndex < state.totalQuestions - 1) {
+        state.currentIndex++;
+        renderQuestion();
+      } else {
+        showFinalScreen();
+      }
+    }
+
+    function showFinalScreen() {
+      const maxScore = state.totalQuestions * 10;
+      const score = state.score;
+      const percent = Math.round((score / maxScore) * 100);
+
+      let persona = "";
+      let message = "";
+      let emoji = "";
+
+      if (percent >= 80) {
+        persona = "World‑Class Mom Detective";
+        emoji = "🌍🕵️‍♀️";
+        message =
+          "You track Carmen, solve crimes, and still remember whose water bottle goes in which backpack. ACME is offering you a promotion—and maybe a nap.";
+      } else if (percent >= 50) {
+        persona = "Regional Super‑Sleuth Mom";
+        emoji = "🗺️🕵️‍♀️";
+        message =
+          "You’re hot on Carmen’s trail! A couple more clues (or cups of coffee) and you’ll be unstoppable. The kids already think you have eyes in the back of your head.";
+      } else {
+        persona = "Rookie Mom on the Case";
+        emoji = "🔍☕";
+        message =
+          "You might not catch Carmen every time, but you manage snack schedules, lost socks, and last‑minute school projects. Honestly, that’s harder.";
+      }
+
+      finalContainer.style.display = "block";
+      finalContainer.innerHTML = "";
+
+      const heading = document.createElement("h2");
+      heading.textContent = "Case Closed!";
+      finalContainer.appendChild(heading);
+
+      const badge = document.createElement("div");
+      badge.className = "score-badge";
+      badge.innerHTML =
+        '<span class="big">' +
+        emoji +
+        "</span>" +
+        "<span>" +
+        score +
+        " / " +
+        maxScore +
+        " points (" +
+        percent +
+        "%)</span>";
+      finalContainer.appendChild(badge);
+
+      const personaP = document.createElement("p");
+      personaP.className = "persona";
+      personaP.textContent = persona;
+      finalContainer.appendChild(personaP);
+
+      const messageP = document.createElement("p");
+      messageP.textContent = message;
+      finalContainer.appendChild(messageP);
+
+      const tipsTitle = document.createElement("p");
+      tipsTitle.textContent = "Next missions to accept (or ignore guilt‑free):";
+      finalContainer.appendChild(tipsTitle);
+
+      const tipList = document.createElement("ul");
+      tipList.className = "tip-list";
+      tipList.innerHTML =
+        "<li>Replay the quiz with your kids and let them guess where Carmen went.</li>" +
+        "<li>Pick one place from the quiz and look it up together on a map.</li>" +
+        "<li>Declare yourself 'Off‑Duty Detective' and enjoy a snack without sharing (we won’t tell).</li>";
+      finalContainer.appendChild(tipList);
+
+      const playAgainBtn = document.createElement("button");
+      playAgainBtn.type = "button";
+      playAgainBtn.className = "btn btn-primary";
+      playAgainBtn.textContent = "Play again";
+      playAgainBtn.addEventListener("click", resetQuiz);
+      finalContainer.appendChild(playAgainBtn);
+
+      statusChip.querySelector("span").textContent =
+        "Mission accomplished. Carmen’s on the run—but so is bedtime.";
+      nextButton.disabled = true;
+      skipButton.disabled = true;
+    }
+
+    function resetQuiz() {
+      state.currentIndex = 0;
+      state.score = 0;
+      state.answered = false;
+      state.selectedIndex = null;
+      finalContainer.style.display = "none";
+      skipButton.disabled = false;
+      nextButton.disabled = true;
+      renderQuestion();
+      updateProgress();
+    }
+
+    nextButton.addEventListener("click", goToNextQuestion);
+    skipButton.addEventListener("click", skipQuestion);
+
+    renderQuestion();
+    updateProgress();
+  </script>
+</body>
+</html>
